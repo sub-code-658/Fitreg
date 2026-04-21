@@ -1,0 +1,14 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm start *)",
+      "Bash(curl -s http://localhost:8080/)",
+      "Bash(curl -s -X POST http://localhost:8080/api/auth/register -H \"Content-Type: application/json\" -d '{\"name\":\"Test Admin\",\"email\":\"admin@fitreg.com\",\"password\":\"admin123\",\"role\":\"admin\",\"fitnessData\":{\"height\":180,\"weight\":75,\"age\":30,\"gender\":\"male\",\"fitnessLevel\":\"intermediate\",\"goal\":\"maintain\"}}')",
+      "Bash(npm install *)",
+      "Bash(BROWSER=none npm run build)",
+      "Bash(npx expo *)",
+      "Bash(curl -s http://localhost:3000)",
+      "Bash(curl *)"
+    ]
+  }
+}
