@@ -166,4 +166,131 @@ router.get('/user-growth', async (req, res) => {
   }
 });
 
+router.get('/analytics/overview', async (req, res) => {
+  try {
+    const thirtyDaysAgo = new Date();
+    thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+
+    const totalUsers = await User.countDocuments({ role: 'user' });
+    const activeUsersLast30Days = await User.countDocuments({
+      role: 'user',
+      lastActive: { $gte: thirtyDaysAgo }
+    });
+
+    const totalProgressEntries = await Progress.countDocuments();
+    const progressLast30Days = await Progress.countDocuments({
+      date: { $gte: thirtyDaysAgo }
+    });
+
+    const totalWorkouts = await Workout.countDocuments();
+    const workoutsLast30Days = await Workout.countDocuments({
+      createdAt: { $gte: thirtyDaysAgo }
+    });
+
+    const avgBMI = await User.aggregate([
+      { $match: { role: 'user', bmi: { $gt: 0 } } },
+      { $group: { _id: null, avgBMI: { $avg: '$bmi' } } }
+    ]);
+
+    const progressStats = await Progress.aggregate([
+      { $match: { date: { $gte: thirtyDaysAgo } } },
+      {
+        $group: {
+          _id: null,
+          avgWeight: { $avg: '$weight' },
+          avgCalories: { $avg: '$caloriesBurned' },
+          totalWorkouts: { $sum: '$workoutsCompleted' }
+        }
+      }
+    ]);
+
+    const weightProgress = await Progress.find({ date: { $gte: thirtyDaysAgo } })
+      .sort({ date: 1 })
+      .limit(30)
+      .select('date weight');
+
+    res.json({
+      totalUsers,
+      activeUsersLast30Days,
+      activePercentage: totalUsers > 0 ? Math.round((activeUsersLast30Days / totalUsers) * 100) : 0,
+      totalProgressEntries,
+      progressLast30Days,
+      totalWorkouts,
+      workoutsLast30Days,
+      avgBMI: avgBMI[0]?.avgBMI ? Math.round(avgBMI[0].avgBMI * 10) / 10 : 0,
+      avgWeight: Math.round(progressStats[0]?.avgWeight || 0),
+      avgCaloriesBurned: Math.round(progressStats[0]?.avgCalories || 0),
+      totalWorkoutsCompleted: progressStats[0]?.totalWorkouts || 0,
+      weightProgress
+    });
+  } catch (error) {
+    console.error('Analytics overview error:', error);
+    res.status(500).json({ message: 'Error fetching analytics' });
+  }
+});
+
+router.get('/workouts/all', async (req, res) => {
+  try {
+    const page = parseInt(req.query.page) || 1;
+    const limit = parseInt(req.query.limit) || 20;
+
+    const workouts = await Workout.find()
+      .populate('userId', 'name email')
+      .populate('assignedTrainerId', 'name email')
+      .sort({ createdAt: -1 })
+      .skip((page - 1) * limit)
+      .limit(limit);
+
+    const total = await Workout.countDocuments();
+
+    res.json({
+      workouts,
+      pagination: { page, limit, total, pages: Math.ceil(total / limit) }
+    });
+  } catch (error) {
+    res.status(500).json({ message: 'Error fetching workouts' });
+  }
+});
+
+router.put('/workouts/:id/assign-trainer', async (req, res) => {
+  try {
+    const { trainerId } = req.body;
+    const workout = await Workout.findByIdAndUpdate(
+      req.params.id,
+      { assignedTrainerId: trainerId },
+      { new: true }
+    ).populate('userId', 'name email').populate('assignedTrainerId', 'name email');
+
+    if (!workout) {
+      return res.status(404).json({ message: 'Workout not found' });
+    }
+
+    res.json(workout);
+  } catch (error) {
+    res.status(500).json({ message: 'Error assigning trainer' });
+  }
+});
+
+router.get('/progress/all', async (req, res) => {
+  try {
+    const page = parseInt(req.query.page) || 1;
+    const limit = parseInt(req.query.limit) || 50;
+
+    const entries = await Progress.find()
+      .populate('userId', 'name email')
+      .sort({ date: -1 })
+      .skip((page - 1) * limit)
+      .limit(limit);
+
+    const total = await Progress.countDocuments();
+
+    res.json({
+      entries,
+      pagination: { page, limit, total, pages: Math.ceil(total / limit) }
+    });
+  } catch (error) {
+    res.status(500).json({ message: 'Error fetching progress' });
+  }
+});
+
 module.exports = router;

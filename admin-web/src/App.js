@@ -6,6 +6,8 @@ import AdminDashboard from './pages/AdminDashboard';
 import UsersPage from './pages/UsersPage';
 import TrainersPage from './pages/TrainersPage';
 import WorkoutsPage from './pages/WorkoutsPage';
+import AnalyticsPage from './pages/AnalyticsPage';
+import ProgressPage from './pages/ProgressPage';
 
 const PrivateRoute = ({ children }) => {
   const token = localStorage.getItem('adminToken');
@@ -47,6 +49,22 @@ function App() {
           element={
             <PrivateRoute>
               <WorkoutsPage />
+            </PrivateRoute>
+          }
+        />
+        <Route
+          path="/analytics"
+          element={
+            <PrivateRoute>
+              <AnalyticsPage />
+            </PrivateRoute>
+          }
+        />
+        <Route
+          path="/progress"
+          element={
+            <PrivateRoute>
+              <ProgressPage />
             </PrivateRoute>
           }
         />

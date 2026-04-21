@@ -16,6 +16,7 @@ const userSchema = new mongoose.Schema({
   },
   bmi: { type: Number, default: 0 },
   bodyFatPercentage: { type: Number, default: 0 },
+  lastActive: { type: Date, default: Date.now },
   createdAt: { type: Date, default: Date.now }
 });
 
@@ -24,6 +25,10 @@ userSchema.pre('save', async function(next) {
   this.password = await bcrypt.hash(this.password, 10);
   next();
 });
+
+userSchema.index({ email: 1 });
+userSchema.index({ role: 1, createdAt: -1 });
+userSchema.index({ lastActive: -1 });
 
 userSchema.methods.comparePassword = async function(candidatePassword) {
   return bcrypt.compare(candidatePassword, this.password);
